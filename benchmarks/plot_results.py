@@ -33,6 +33,7 @@ def build_svg(data: dict) -> str:
     models = data["models"]
     env = data["environment"]
     max_len = data.get("baseline_max_length", 512)
+    suites = data["suites"]
 
     W, H = 1280, 680
     bg = "#07110b"
@@ -48,7 +49,7 @@ def build_svg(data: dict) -> str:
         f'<rect width="{W}" height="{H}" fill="{bg}"/>',
         f'<text x="48" y="48" fill="#00f59b" font-size="12" font-weight="600" letter-spacing="1.6">REPRODUCIBLE CPU GUARDRAIL BENCHMARK · ZERO GPU · ZERO PYTORCH</text>',
         f'<text x="48" y="80" fill="{text_hi}" font-size="28" font-weight="700">F1 Score vs. CPU Latency vs. Peak RAM</text>',
-        f'<text x="48" y="106" fill="{text_lo}" font-size="13.5">Exact same prompts across all 4 models ({escape(env["cpu"])}, ONNX Runtime {escape(env["onnxruntime"])}, baseline max_len={max_len}). AgentDojo &amp; BIPIA = 100% OOD.</text>',
+        f'<text x="48" y="106" fill="{text_lo}" font-size="13.5">max_len={max_len} ({escape(env["cpu"])}, ONNX Runtime {escape(env["onnxruntime"])}). Exact same prompts across all 4 models; isolated subprocess Peak RSS.</text>',
     ]
 
     # --- LEFT PANEL: Bubble Scatter (Latency log-X vs Macro Avg F1 Y, size = Peak RSS) ---
@@ -149,9 +150,9 @@ def build_svg(data: dict) -> str:
 
     # Legend
     leg_items = [
-        ("agentdojo", "AgentDojo (OOD, n=300)"),
-        ("bipia", "BIPIA (OOD, n=300)"),
-        ("eu15", "15-Lang EU (val*, n=726)"),
+        ("agentdojo", f"AgentDojo (OOD*, n={suites['agentdojo']['n']})"),
+        ("bipia", f"BIPIA (OOD*, n={suites['bipia']['n']})"),
+        ("eu15", f"15-Lang EU (val*, n={suites['eu15']['n']})"),
     ]
     lx_cur = rp_x + 22
     for sk, slabel in leg_items:
@@ -191,8 +192,8 @@ def build_svg(data: dict) -> str:
             parts.append(f'<text x="{bx0 + bw + 6:.1f}" y="{by + 12}" fill="{text_mid}" font-size="10.5" font-weight="600">{val:.1f}%</text>')
 
     # Footer / Caveat
-    parts.append(f'<text x="48" y="636" fill="{text_lo}" font-size="11.5">*Methodological note: AgentDojo &amp; BIPIA are 100% zero-overlap OOD across all models. 15-Lang EU is held-out validation (in-distribution for bastionlab-guard; out-of-the-box for baselines).</text>')
-    parts.append(f'<text x="48" y="655" fill="{text_lo}" font-size="11.5">Default thresholds: 0.50 for baselines, policy="enterprise" for bastionlab-guard (sliding-window check_document on AgentDojo/BIPIA). Source: github.com/Bastion-Lab/guardrail-benchmarks</text>')
+    parts.append(f'<text x="48" y="636" fill="{text_lo}" font-size="11">*AgentDojo &amp; BIPIA: 0% training overlap for bastionlab-guard (baselines evaluated out-of-the-box; third-party training overlap unknown). 15-Lang EU: held-out validation (in-distribution for bastionlab-guard).</text>')
+    parts.append(f'<text x="48" y="655" fill="{text_lo}" font-size="11">Default thresholds: 0.50 for baselines, policy="enterprise" (0.75) for bastionlab-guard (sliding-window check_document on AgentDojo/BIPIA). Source: github.com/Bastion-Lab/guardrail-benchmarks</text>')
     parts.append("</svg>")
     return "\n".join(parts)
 

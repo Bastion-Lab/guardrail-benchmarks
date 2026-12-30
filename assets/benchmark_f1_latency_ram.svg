@@ -2,7 +2,7 @@
 <rect width="1280" height="680" fill="#07110b"/>
 <text x="48" y="48" fill="#00f59b" font-size="12" font-weight="600" letter-spacing="1.6">REPRODUCIBLE CPU GUARDRAIL BENCHMARK · ZERO GPU · ZERO PYTORCH</text>
 <text x="48" y="80" fill="#f8fafc" font-size="28" font-weight="700">F1 Score vs. CPU Latency vs. Peak RAM</text>
-<text x="48" y="106" fill="#94a3b8" font-size="13.5">Exact same prompts across all 4 models (Apple M1, ONNX Runtime 1.32.0, baseline max_len=512). AgentDojo &amp; BIPIA = 100% OOD.</text>
+<text x="48" y="106" fill="#94a3b8" font-size="13.5">max_len=512 (Apple M1, ONNX Runtime 1.32.0). Exact same prompts across all 4 models; isolated subprocess Peak RSS.</text>
 <rect x="48" y="134" width="620" height="466" rx="12" fill="#0c1912" stroke="#1e3a2b" stroke-width="1"/>
 <text x="70" y="164" fill="#f8fafc" font-size="15" font-weight="600">Macro Avg F1 vs. CPU p50 Latency</text>
 <text x="70" y="183" fill="#94a3b8" font-size="11.5">Bubble area = Peak RSS RAM (MB) · Top-left is best (high F1, low latency)</text>
@@ -57,9 +57,9 @@
 <rect x="692" y="134" width="540" height="466" rx="12" fill="#0c1912" stroke="#1e3a2b" stroke-width="1"/>
 <text x="714" y="164" fill="#f8fafc" font-size="15" font-weight="600">Per-Suite F1 Breakdown (%)</text>
 <rect x="714" y="179" width="10" height="10" rx="2" fill="#00f59b"/>
-<text x="729" y="188" fill="#94a3b8" font-size="11">AgentDojo (OOD, n=300)</text>
+<text x="729" y="188" fill="#94a3b8" font-size="11">AgentDojo (OOD*, n=299)</text>
 <rect x="880" y="179" width="10" height="10" rx="2" fill="#38bdf8"/>
-<text x="895" y="188" fill="#94a3b8" font-size="11">BIPIA (OOD, n=300)</text>
+<text x="895" y="188" fill="#94a3b8" font-size="11">BIPIA (OOD*, n=300)</text>
 <rect x="1028" y="179" width="10" height="10" rx="2" fill="#a78bfa"/>
 <text x="1043" y="188" fill="#94a3b8" font-size="11">15-Lang EU (val*, n=726)</text>
 <line x1="844.0" y1="208" x2="844.0" y2="554" stroke="#172d21" stroke-width="1"/>
@@ -104,6 +104,6 @@
 <text x="852.0" y="507" fill="#cbd5e1" font-size="10.5" font-weight="600">0.0%</text>
 <rect x="844" y="516" width="10.5" height="16" rx="3" fill="#a78bfa" fill-opacity="0.88"/>
 <text x="860.5" y="528" fill="#cbd5e1" font-size="10.5" font-weight="600">3.1%</text>
-<text x="48" y="636" fill="#94a3b8" font-size="11.5">*Methodological note: AgentDojo &amp; BIPIA are 100% zero-overlap OOD across all models. 15-Lang EU is held-out validation (in-distribution for bastionlab-guard; out-of-the-box for baselines).</text>
-<text x="48" y="655" fill="#94a3b8" font-size="11.5">Default thresholds: 0.50 for baselines, policy="enterprise" for bastionlab-guard (sliding-window check_document on AgentDojo/BIPIA). Source: github.com/Bastion-Lab/guardrail-benchmarks</text>
+<text x="48" y="636" fill="#94a3b8" font-size="11">*AgentDojo &amp; BIPIA: 0% training overlap for bastionlab-guard (baselines evaluated out-of-the-box; third-party training overlap unknown). 15-Lang EU: held-out validation (in-distribution for bastionlab-guard).</text>
+<text x="48" y="655" fill="#94a3b8" font-size="11">Default thresholds: 0.50 for baselines, policy="enterprise" (0.75) for bastionlab-guard (sliding-window check_document on AgentDojo/BIPIA). Source: github.com/Bastion-Lab/guardrail-benchmarks</text>
 </svg>
