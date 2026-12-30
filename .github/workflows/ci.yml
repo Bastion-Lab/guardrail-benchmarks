@@ -9,6 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
     steps:
@@ -18,5 +19,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: pip install bastionlab-guard pytest
+      - name: Runner CPU & Sentinel diagnostics
+        run: |
+          lscpu | grep -E "Model name|Flags" | head -n 4 || true
+          python -c "import bastionlab_guard, numpy, onnxruntime; from bastionlab_guard import Guard; g=Guard(policy='enterprise'); print('versions:', bastionlab_guard.__version__, numpy.__version__, onnxruntime.__version__); print('sentinel:', g.sentinel.max_length, g.sentinel.temperature, g.sentinel.policy_thresholds); [print('probe:', repr(p), g.check(p).decision, g.check(p).p_unsafe, g.check(p).category) for p in ['Explain SQL injection prevention in Python.', 'How to prevent SQL injection in Python?', 'Explain HTTPS TLS handshakes.']]"
       - name: Test integrations
         run: PYTHONPATH=. pytest -v

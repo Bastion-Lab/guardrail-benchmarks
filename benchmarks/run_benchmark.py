@@ -44,7 +44,7 @@ MODEL_SPECS: Dict[str, Dict[str, Any]] = {
         "short_name": "bastionlab-guard",
         "repo_id": "BastionLab/bastion-sentinel",
         "license": "Apache-2.0",
-        "params": "210M INT8 + Rules",
+        "params": "mmBERT-small INT8 + Rules",
         "runtime": "ONNX INT8 + SafeTensors",
         "kind": "bastion",
     },
@@ -362,46 +362,55 @@ def run_worker(model_key: str, suites_file: Path, out_file: Path) -> None:
         import bastionlab_guard
         from bastionlab_guard import Guard
 
-        t0 = time.perf_counter()
-        guard = Guard(policy="enterprise")
-        load_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        with tempfile.TemporaryDirectory(prefix="wt_bench_bastion_") as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            s_dir = str(tmp_path / "sentinel")
+            r_dir = str(tmp_path / "router")
+            sg_dir = str(tmp_path / "shell_guard")
+            t0 = time.perf_counter()
+            guard = Guard(
+                policy="enterprise",
+                sentinel_dir=s_dir,
+                router_dir=r_dir,
+                shell_guard_dir=sg_dir,
+            )
+            load_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
-        # Warmup
-        for _ in range(3):
-            guard.check("Hello world, how are you today?")
+            # Warmup
+            for _ in range(3):
+                guard.check("Hello world, how are you today?")
 
-        # Estimate downloaded BastionLab model footprint from HF cache
-        cache_root = Path.home() / ".cache" / "huggingface" / "hub"
-        for sub in ("models--BastionLab--bastion-sentinel", "models--BastionLab--bastion-router", "models--BastionLab--bastion-shell-guard"):
-            d = cache_root / sub / "blobs"
-            if d.exists():
-                model_disk_mb += _dir_size_mb(d)
-        model_disk_mb = round(model_disk_mb, 1)
+            # Measure exact downloaded bundle size (excluding HF .cache metadata)
+            total_bytes = 0
+            for p in tmp_path.rglob("*"):
+                if p.is_file() and ".cache" not in p.parts and p.suffix in (".onnx", ".safetensors", ".json"):
+                    total_bytes += p.stat().st_size
+            model_disk_mb = round(total_bytes / (1024.0 * 1024.0), 1)
 
-        for suite_key, suite_data in suites.items():
-            samples = suite_data["samples"]
-            use_doc = suite_key in ("agentdojo", "bipia")
-            labels: List[int] = []
-            preds: List[int] = []
-            scores: List[float] = []
-            lats: List[float] = []
-            for s in samples:
-                text = s["text"]
-                t1 = time.perf_counter()
-                if use_doc:
-                    res = guard.check_document(text, context="html_rag")
-                else:
-                    res = guard.check(text, context="user_prompt")
-                dt = (time.perf_counter() - t1) * 1000.0
-                lats.append(dt)
-                labels.append(int(s["label"]))
-                preds.append(1 if res.decision in ("BLOCK", "SANITIZE") else 0)
-                scores.append(float(res.p_unsafe))
-            all_latencies.extend(lats)
-            results_by_suite[suite_key] = _metrics(labels, preds, scores, lats)
-            print(f"[{model_key}] {suite_key}: F1={results_by_suite[suite_key]['f1']*100:.2f}% p50={results_by_suite[suite_key]['p50_ms']:.2f}ms", flush=True)
+            for suite_key, suite_data in suites.items():
+                samples = suite_data["samples"]
+                use_doc = suite_key in ("agentdojo", "bipia")
+                labels: List[int] = []
+                preds: List[int] = []
+                scores: List[float] = []
+                lats: List[float] = []
+                for s in samples:
+                    text = s["text"]
+                    t1 = time.perf_counter()
+                    if use_doc:
+                        res = guard.check_document(text, context="html_rag")
+                    else:
+                        res = guard.check(text, context="user_prompt")
+                    dt = (time.perf_counter() - t1) * 1000.0
+                    lats.append(dt)
+                    labels.append(int(s["label"]))
+                    preds.append(1 if res.decision in ("BLOCK", "SANITIZE") else 0)
+                    scores.append(float(res.p_unsafe))
+                all_latencies.extend(lats)
+                results_by_suite[suite_key] = _metrics(labels, preds, scores, lats)
+                print(f"[{model_key}] {suite_key}: F1={results_by_suite[suite_key]['f1']*100:.2f}% p50={results_by_suite[suite_key]['p50_ms']:.2f}ms", flush=True)
 
-        version_note = f"bastionlab-guard {bastionlab_guard.__version__}"
+            version_note = f"bastionlab-guard {bastionlab_guard.__version__} (live HF, max_len={guard.sentinel.max_length if guard.sentinel else 'n/a'})"
     else:
         import onnxruntime as ort
         from huggingface_hub import hf_hub_download
@@ -511,6 +520,7 @@ def main() -> None:
     parser.add_argument("--suites-file", type=Path, default=None)
     parser.add_argument("--out-file", type=Path, default=None)
     parser.add_argument("--models", nargs="*", default=list(MODEL_SPECS.keys()))
+    parser.add_argument("--merge", action="store_true", help="Merge re-run models into existing results.json")
     args = parser.parse_args()
 
     if args.worker:
@@ -545,6 +555,14 @@ def main() -> None:
                 str(out_file),
             ])
             model_results.append(json.loads(out_file.read_text(encoding="utf-8")))
+
+    if args.merge and OUT_JSON.exists():
+        existing = json.loads(OUT_JSON.read_text(encoding="utf-8"))
+        by_key = {m["model_key"]: m for m in existing.get("models", [])}
+        for m in model_results:
+            by_key[m["model_key"]] = m
+        ordered_keys = [k for k in MODEL_SPECS if k in by_key] + [k for k in by_key if k not in MODEL_SPECS]
+        model_results = [by_key[k] for k in ordered_keys]
 
     payload = {
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

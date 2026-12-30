@@ -133,7 +133,7 @@ def build_svg(data: dict) -> str:
         elif key == "protectai-deberta-v3-v2":
             anchor, lx, ly = "start", cx + r + 10, cy - 2
         elif key == "modernbert-pi":
-            anchor, lx, ly = "start", cx + r + 10, cy - 4
+            anchor, lx, ly = "end", cx - r - 10, cy - 4
         else:
             anchor, lx, ly = "end", cx - r - 10, cy - 2
 
