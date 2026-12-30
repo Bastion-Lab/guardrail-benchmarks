@@ -52,7 +52,7 @@ PYTHONPATH=. pytest -v
 
 ## Drop-In ~50-Line Integrations
 
-Each file in [`integrations/`](./integrations) is self-contained, Apache-2.0, and tested in [`tests/test_integrations.py`](./tests/test_integrations.py):
+Each file in [`integrations/`](./integrations) is self-contained, Apache-2.0, and tested in [`tests/test_integrations.py`](./tests/test_integrations.py) — and all four are also bundled directly in `bastionlab-guard>=0.2.2` (`from bastionlab_guard.integrations.{mcp,langgraph,pydantic_ai,litellm} import ...`):
 
 - **MCP Servers (`FastMCP` / `mcp` SDK):** [`integrations/mcp_guard.py`](./integrations/mcp_guard.py) — `BastionMCPGuard` & `@guard_mcp_tool` decorator (pre-call tool policy + post-call indirect injection scan)
 - **LangGraph:** [`integrations/langgraph_guard.py`](./integrations/langgraph_guard.py) — `make_input_guard_node` & `wrap_tool_node`
@@ -63,7 +63,7 @@ Each file in [`integrations/`](./integrations) is self-contained, Apache-2.0, an
 
 - [`bastionlab-guard`](https://pypi.org/project/bastionlab-guard/) (`pip install bastionlab-guard`) — Local CPU-first runtime guardrails (Apache-2.0)
 - [`watchtower-ai`](https://pypi.org/project/watchtower-ai/) (`pip install watchtower-ai`) — Zero-dependency Shadow AI, MCP & checkpoint scanner ([GitHub](https://github.com/Bastion-Lab/watchtower), Apache-2.0)
-- [Open Models on Hugging Face](https://huggingface.co/BastionLab) — `Bastion-Sentinel`, `Bastion-Router`, `Bastion-Shell-Guard` ([Demo Space](https://huggingface.co/spaces/BastionLab/bastion-sentinel-demo))
+- [Open Models on Hugging Face](https://huggingface.co/BastionLab) — `Bastion-Sentinel`, `Bastion-Decision`, `Bastion-Router`, `Bastion-Shell-Guard` ([Demo Space](https://huggingface.co/spaces/BastionLab/bastion-sentinel-demo))
 - [Documentation](https://bastionlabsecurity.com/docs)
 
 ## License
