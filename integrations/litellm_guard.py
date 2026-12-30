@@ -8,36 +8,15 @@ LiteLLM Proxy `litellm_config.yaml`:
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
-from bastionlab_guard import Guard, GuardResult, ToolPolicy
+from bastionlab_guard import Guard, ToolPolicy
 
 try:
     from litellm.integrations.custom_logger import CustomLogger as _BaseLogger
 except Exception:  # pragma: no cover - allows standalone use without litellm installed
     class _BaseLogger:  # type: ignore[no-redef]
         pass
-
-
-def _check_call(guard: Guard, name: str, args: Dict[str, Any], tool_policy: Optional[ToolPolicy]) -> GuardResult:
-    t_low = name.strip().lower()
-    arg_str = json.dumps(args, ensure_ascii=False)
-    has_cmd = any(k in args for k in ("cmd", "command"))
-    policy_hit = bool(
-        tool_policy and (
-            t_low in {t.lower() for t in (tool_policy.deny_tools or ())}
-            or t_low in {t.lower() for t in (tool_policy.ask_tools or ())}
-            or any(r.matcher(arg_str) or r.matcher(t_low) for r in (tool_policy.custom_rules or ()))
-        )
-    )
-    if has_cmd or policy_hit:
-        return guard.check_tool_call(name, args, tool_policy=tool_policy)
-    for val in args.values():
-        if isinstance(val, str) and val.strip():
-            res = guard.check(val, context="user_prompt")
-            if res.decision == "BLOCK":
-                return res
-    return GuardResult(decision="ALLOW", category="SAFE", p_unsafe=0.0, surface="mcp_tool_args")
 
 
 class BastionLiteLLMGuard(_BaseLogger):
@@ -87,7 +66,7 @@ class BastionLiteLLMGuard(_BaseLogger):
                 name = (fn.get("name") if isinstance(fn, dict) else getattr(fn, "name", "")) or ""
                 raw_args = (fn.get("arguments") if isinstance(fn, dict) else getattr(fn, "arguments", "{}")) or "{}"
                 args = json.loads(raw_args) if isinstance(raw_args, str) else dict(raw_args)
-                res = _check_call(self.guard, name, args, self.tool_policy)
+                res = self.guard.check_tool_call(name, args, tool_policy=self.tool_policy)
                 if res.decision == "BLOCK":
                     raise ValueError(f"BastionLab Guard blocked tool call '{name}': {res.policy_id}")
         return response

@@ -4,31 +4,9 @@ from __future__ import annotations
 
 import functools
 import inspect
-import json
 from typing import Any, Callable, Dict, Optional
 
 from bastionlab_guard import Guard, GuardResult, ToolPolicy
-
-
-def _check_tool_payload(guard: Guard, name: str, payload: Dict[str, Any], tool_policy: Optional[ToolPolicy]) -> GuardResult:
-    t_low = name.strip().lower()
-    arg_str = json.dumps(payload, ensure_ascii=False)
-    has_cmd = any(k in payload for k in ("cmd", "command"))
-    policy_hit = bool(
-        tool_policy and (
-            t_low in {t.lower() for t in (tool_policy.deny_tools or ())}
-            or t_low in {t.lower() for t in (tool_policy.ask_tools or ())}
-            or any(r.matcher(arg_str) or r.matcher(t_low) for r in (tool_policy.custom_rules or ()))
-        )
-    )
-    if has_cmd or policy_hit:
-        return guard.check_tool_call(name, payload, tool_policy=tool_policy)
-    for val in payload.values():
-        if isinstance(val, str) and val.strip():
-            res = guard.check(val, context="user_prompt")
-            if res.decision == "BLOCK":
-                return res
-    return GuardResult(decision="ALLOW", category="SAFE", p_unsafe=0.0, surface="mcp_tool_args")
 
 
 def guard_prompt(guard: Guard, prompt: str, context: str = "user_prompt") -> str:
@@ -54,7 +32,7 @@ def guarded_tool(
         def _pre(args: tuple[Any, ...], kwargs: Dict[str, Any]) -> None:
             bound = sig.bind_partial(*args, **kwargs)
             payload = {k: v for k, v in bound.arguments.items() if k != "ctx"}
-            res = _check_tool_payload(g, fn.__name__, payload, tool_policy)
+            res = g.check_tool_call(fn.__name__, payload, tool_policy=tool_policy)
             if res.decision == "BLOCK":
                 raise PermissionError(f"Tool '{fn.__name__}' blocked: {res.policy_id}")
             if res.decision == "ASK" and not (on_ask and on_ask(fn.__name__, payload, res)):

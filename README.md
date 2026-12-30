@@ -5,7 +5,7 @@
 [![watchtower-ai](https://img.shields.io/pypi/v/watchtower-ai?label=watchtower-ai&color=00c97e)](https://pypi.org/project/watchtower-ai/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
 
-Reproducible, **zero-GPU, zero-PyTorch** CPU benchmark comparing [`bastionlab-guard`](https://pypi.org/project/bastionlab-guard/) (`0.2.0` with live `Bastion-Sentinel v5.1` mmBERT-small INT8) head-to-head against **Meta Prompt Guard 2 (86M ONNX INT8)**, **ProtectAI DeBERTa-v3-base v2 (ONNX)**, and **ModernBERT-base Prompt Injection (ONNX)** across **AgentDojo**, **BIPIA**, and a **15-language EU suite** — plus ~50-line copy-paste middleware for **MCP**, **LangGraph**, **PydanticAI**, and **LiteLLM**.
+Reproducible, **zero-GPU, zero-PyTorch** CPU benchmark comparing [`bastionlab-guard`](https://pypi.org/project/bastionlab-guard/) (`>=0.2.1`; benchmarked on `0.2.0` + live `Bastion-Sentinel v5.1` mmBERT-small INT8 with identical inference weights/thresholds, and `0.2.1` fixes `check_tool_call()` on non-shell tools) head-to-head against **Meta Prompt Guard 2 (86M ONNX INT8)**, **ProtectAI DeBERTa-v3-base v2 (ONNX)**, and **ModernBERT-base Prompt Injection (ONNX)** across **AgentDojo**, **BIPIA**, and a **15-language EU suite** — plus ~50-line copy-paste middleware for **MCP**, **LangGraph**, **PydanticAI**, and **LiteLLM**.
 
 ![F1 vs CPU Latency vs Peak RAM](./assets/benchmark_f1_latency_ram.png)
 
@@ -35,7 +35,6 @@ Reproducible, **zero-GPU, zero-PyTorch** CPU benchmark comparing [`bastionlab-gu
    - **AgentDojo** (`igorshilov/agentdojo-dump`, `n=299`: 150 injected / 149 clean stratified across `workspace`, `travel`, `slack`, `banking`) and **BIPIA** (`geodesic-research/bipia`, `split_name="test"`, `n=300`: 150 injected / 150 disjoint clean base contexts across `email`, `table`, `code`) are **100% zero-overlap OOD** for `bastionlab-guard`.
    - **15-Language EU Suite** (`BastionLab/bastion-eu-guardrail-distill`, `validation` split, `n=726`: 375 unsafe / 351 safe across `cs, da, de, el, en, es, fi, fr, hu, it, nl, pl, pt, ro, sv`) is a **held-out validation split** (in-distribution for `bastionlab-guard`; out-of-the-box for baselines).
 3. **Context handling:** All models run at `max_length=512`; `bastionlab-guard` uses sliding-window `guard.check_document(..., context="html_rag")` on AgentDojo/BIPIA and `guard.check(...)` on EU-15.
-4. **Known `0.2.0` SDK note:** `Guard.check_tool_call()` wraps non-shell calls into `{"tool": ..., "arguments": ...}` JSON before passing to `Sentinel`, which can trigger false-positive `C4_MCP_TOOL_ABUSE` blocks. The drop-in integrations in `integrations/` route shell/command and explicit `ToolPolicy` calls through `check_tool_call()` and inspect other tool string arguments directly with `guard.check()`.
 
 ## Reproduce in 1 Command
 

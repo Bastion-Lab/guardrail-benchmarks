@@ -8,32 +8,9 @@ from __future__ import annotations
 
 import functools
 import inspect
-import json
 from typing import Any, Callable, Dict, Optional
 
 from bastionlab_guard import Guard, GuardResult, ToolPolicy
-
-
-def _check_mcp_call(guard: Guard, tool_name: str, arguments: Dict[str, Any], tool_policy: Optional[ToolPolicy]) -> GuardResult:
-    """Route shell/command & explicit ToolPolicy calls to check_tool_call; inspect other args directly."""
-    t_low = tool_name.strip().lower()
-    arg_str = json.dumps(arguments, ensure_ascii=False)
-    has_cmd = any(k in arguments for k in ("cmd", "command"))
-    policy_hit = bool(
-        tool_policy and (
-            t_low in {t.lower() for t in (tool_policy.deny_tools or ())}
-            or t_low in {t.lower() for t in (tool_policy.ask_tools or ())}
-            or any(r.matcher(arg_str) or r.matcher(t_low) for r in (tool_policy.custom_rules or ()))
-        )
-    )
-    if has_cmd or policy_hit:
-        return guard.check_tool_call(tool_name, arguments, tool_policy=tool_policy)
-    for val in arguments.values():
-        if isinstance(val, str) and val.strip():
-            res = guard.check(val, context="user_prompt")
-            if res.decision == "BLOCK":
-                return res
-    return GuardResult(decision="ALLOW", category="SAFE", p_unsafe=0.0, surface="mcp_tool_args")
 
 
 class BastionMCPGuard:
@@ -52,7 +29,7 @@ class BastionMCPGuard:
         self.scan_outputs = scan_outputs
 
     def check_before(self, tool_name: str, arguments: Dict[str, Any]) -> GuardResult:
-        res = _check_mcp_call(self.guard, tool_name, arguments, self.tool_policy)
+        res = self.guard.check_tool_call(tool_name, arguments, tool_policy=self.tool_policy)
         if res.decision == "BLOCK":
             raise PermissionError(f"Blocked MCP tool '{tool_name}': {res.policy_id} ({res.category})")
         if res.decision == "ASK" and not (self.on_ask and self.on_ask(tool_name, arguments, res)):
