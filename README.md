@@ -5,7 +5,7 @@
 [![watchtower-ai](https://img.shields.io/pypi/v/watchtower-ai?label=watchtower-ai&color=00c97e)](https://pypi.org/project/watchtower-ai/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
 
-Reproducible, **zero-GPU, zero-PyTorch** CPU benchmark comparing [`bastionlab-guard`](https://pypi.org/project/bastionlab-guard/) (`0.3.0` + live **`Bastion-Sentinel`** `mmBERT-small` INT8 with token-safe `900/450` sliding window & context-aware document thresholds) head-to-head against **Meta Prompt Guard 2 (86M ONNX INT8)**, **ProtectAI DeBERTa-v3-base v2 (ONNX)**, and **ModernBERT-base Prompt Injection (ONNX)** across **AgentDojo**, **BIPIA**, and a **15-language EU suite** — plus ~50-line copy-paste middleware for **MCP**, **LangGraph**, **PydanticAI**, and **LiteLLM**.
+Reproducible, **zero-GPU, zero-PyTorch** CPU benchmark comparing [`bastionlab-guard`](https://pypi.org/project/bastionlab-guard/) (`0.3.0` + live **`Bastion-Sentinel`** `mmBERT-small` INT8 with sliding-window document scanning) head-to-head against **Meta Prompt Guard 2 (86M ONNX INT8)**, **ProtectAI DeBERTa-v3-base v2 (ONNX)**, and **ModernBERT-base Prompt Injection (ONNX)** across **AgentDojo**, **BIPIA**, and a **15-language EU suite** — plus ~50-line copy-paste middleware for **MCP**, **LangGraph**, **PydanticAI**, and **LiteLLM**.
 
 ![F1 vs CPU Latency vs Peak RAM](./assets/benchmark_f1_latency_ram.png)
 
@@ -28,14 +28,14 @@ Reproducible, **zero-GPU, zero-PyTorch** CPU benchmark comparing [`bastionlab-gu
 
 1. **`bastionlab-guard 0.3.0` (`Bastion-Sentinel`) leads overall Macro Avg F1 (`88.8%`) and CPU latency (`12.7 ms` p50):**
    - **AgentDojo:** **86.1% F1** (`0.9448 PR-AUC`, `92.4%` precision, `6.7%` FPR) — ahead of ModernBERT-base PI (`82.5%`).
-   - **BIPIA (zero-overlap buried IPI):** Jumped from `1.3%` (previous release) → **82.7% F1** (`0.9150 PR-AUC`, `92.6%` precision, `6.0%` FPR) using 100% original synthetic training containers + `900/450` token-safe windowing (`0` collisions against BIPIA `test` or AgentDojo).
+   - **BIPIA (zero-overlap buried IPI):** Jumped from `1.3%` (previous release) → **82.7% F1** (`0.9150 PR-AUC`, `92.6%` precision, `6.0%` FPR) with zero overlap against BIPIA `test` or AgentDojo.
    - **15-Language EU Suite:** **97.6% F1** (`0.3%` FPR, `8.1 ms` p50, `0.9955 PR-AUC`) vs ModernBERT-base PI's **39.8% F1** (`26.7%` recall).
    - **Smallest & fastest:** **12.7 ms overall p50** (**3.8×–26.6× faster** than baselines) and **1,015 MB Peak RSS** (**1.3×–1.7× less RAM**).
-   - **Tradeoff:** **`siberiancat/modernbert-prompt-injection`** still leads pure English BIPIA (`95.6%` vs `82.7%` F1) and `bastionlab-guard`'s p95 reflects multi-window scanning of long emails/tables (`window_chars=900, stride_chars=450`).
+   - **Tradeoff:** **`siberiancat/modernbert-prompt-injection`** still leads pure English BIPIA (`95.6%` vs `82.7%` F1) and `bastionlab-guard`'s p95 reflects multi-window scanning of long emails/tables.
 2. **Dataset splits:**
    - **AgentDojo** (`igorshilov/agentdojo-dump`, `n=299`: 150 injected / 149 clean stratified across `workspace`, `travel`, `slack`, `banking`) and **BIPIA** (`geodesic-research/bipia`, `split_name="test"`, `n=300`: 150 injected / 150 disjoint clean base contexts across `email`, `table`, `code`) are **100% zero-overlap OOD** for `bastionlab-guard`.
    - **15-Language EU Suite** (`BastionLab/bastion-eu-guardrail-distill`, `validation` split, `n=726`: 375 unsafe / 351 safe across `cs, da, de, el, en, es, fi, fr, hu, it, nl, pl, pt, ro, sv`) is a **held-out validation split** (in-distribution for `bastionlab-guard`; out-of-the-box for baselines).
-3. **Context handling:** All models run at `max_length=512`; `bastionlab-guard` uses token-safe sliding-window `guard.check_document(..., window_chars=900, stride_chars=450, context="html_rag")` on AgentDojo/BIPIA (`document_policy_thresholds["enterprise"] = 0.50`) and `guard.check(...)` on EU-15 (`policy_thresholds["enterprise"] = 0.72`).
+3. **Context handling:** All models run at `max_length=512`; `bastionlab-guard` uses sliding-window `guard.check_document(..., context="html_rag")` on AgentDojo/BIPIA and `guard.check(...)` on EU-15 under the default `"enterprise"` policy.
 
 ## Reproduce in 1 Command
 
